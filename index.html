@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetroRewind</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        /*Fonts & Colour*/
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@400;500;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .text-blue-retro { color: #2A25FF; }
+        .bg-blue-retro { background-color: #2A25FF; }
+        .border-blue-retro { border-color: #2A25FF; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+        /*A list of every game and assigning a ID, Used for game covers in the catalog and checkout*/
+        const GAMES = [
+            { id: 1, title: 'Call of Duty: Black Ops', console: 'Xbox 360', price: 19.99, cover: 'bo1360.png' },
+            { id: 2, title: 'Call of Duty: Black Ops', console: 'PS3', price: 19.99, cover: 'bo1ps3.png' },
+            { id: 3, title: 'Call of Duty: Black Ops 2', console: 'Xbox 360', price: 29.99, cover: 'bo2360.png' },
+            { id: 4, title: 'Call of Duty: Black Ops 2', console: 'PS3', price: 29.99, cover: 'bo2ps3.png' },
+            { id: 5, title: 'Call of Duty: World At War', console: 'Xbox 360', price: 14.99, cover: 'codwaw360.png'},
+            { id: 6, title: 'Call of Duty: World At War', console: 'PS3', price: 14.99, cover: 'codwawps3.png'},
+            { id: 7, title: 'Silent Hill 2', console: 'PS2', price: 99.99, cover: 'sh2ps2.png' },
+            { id: 8, title: 'Silent Hill', console: 'PS1', price: 109.99, cover:'sh1ps1.png' },
+            { id: 9, title: 'Devil May Cry', console: 'PS2', price: 17.99, cover:'dmc1ps2.png' },
+            { id: 10, title: 'Halo 2', console: 'Xbox', price: 20.99, cover:'halo2xbox.png' },
+            { id: 11, title: 'Max Payne', console: 'Xbox', price: 45.99, cover: 'maxpayne.png' },
+            { id: 12, title: 'Def Jam Fight For NY', console: 'Xbox', price: 179.99, cover:'defjam.png' },
+            { id: 13, title: 'Spec Ops: The Line', console: 'Xbox 360', price: 59.99, cover:'specops.png' },
+            { id: 14, title: 'Metal Gear Solid 3: Snake Eater', console: 'PS2', price: 93.99, cover:'mgs3.png' },
+            { id: 15, title: 'Resident Evil 4', console: 'PS2', price: 49.99, cover: 're4.png' },
+            { id: 16, title: 'Uncharted 2: Among Thieves', console: 'PS3', price: 11.99, cover: 'uncharted2.png' },
+            { id: 17, title: 'Metal Gear Solid', console: 'PS1', price: 119.99, cover:'mgs.png' },
+            { id: 18, title: 'Resident Evil 2', console: 'PS2', price: 139.99, cover: 're2.png' },
+            { id: 19, title: 'Assassins Creed', console: 'PS3', price: 17.99, cover: 'ac1.png' },
+            { id: 20, title: 'Dead Rising', console: 'Xbox 360', price: 9.99, cover: 'deadrising.png' }
+        ];
+        /*Consoles for Sort*/
+        const CONSOLES = ['Xbox 360', 'Xbox', 'PS3', 'PS2', 'PS1'];
+        function App() {
+            const [currentView, setCurrentView] = useState('home'); 
+            const [searchQuery, setSearchQuery] = useState('');
+            const [filters, setFilters] = useState([]);
+            const [cart, setCart] = useState({});
+            useEffect(() => {
+                const savedCart = localStorage.getItem('retro_cart');
+                if (savedCart) {
+                    setCart(JSON.parse(savedCart));
+                }
+            }, []);
+            useEffect(() => {
+                localStorage.setItem('retro_cart', JSON.stringify(cart));
+            }, [cart]);
+            const addToCart = (id) => {
+                setCart(prev => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
+            };
+            const removeFromCart = (id) => {
+                setCart(prev => {
+                    const newCart = { ...prev };
+                    if (newCart[id] > 1) {
+                        newCart[id] -= 1;
+                    } else {
+                        delete newCart[id];
+                    }
+                    return newCart;
+                });
+            };
+            const clearCart = () => {
+                setCart({});
+                localStorage.removeItem('retro_cart');
+            };
+            const handleSearchChange = (e) => {
+                setSearchQuery(e.target.value);
+                if (currentView !== 'catalog') setCurrentView('catalog');
+            };
+            const { subtotal, total, totalItems } = useMemo(() => {
+                let sub = 0;
+                let items = 0;
+                Object.entries(cart).forEach(([id, qty]) => {
+                    const game = GAMES.find(g => g.id === parseInt(id));
+                    if (game) {
+                        sub += game.price * qty;
+                        items += qty;
+                    }
+                });
+                const tax = sub * 0.13; 
+                return { subtotal: sub, total: sub + tax, totalItems: items };
+            }, [cart]);
+            return (
+                <div className="min-h-screen flex flex-col bg-white">
+                    <header className="flex items-center justify-between px-8 py-4 bg-white border-b font-orbitron">
+                        <div className="flex items-center gap-8">
+                            <h1 onClick={() => setCurrentView('home')} className="text-2xl font-black cursor-pointer tracking-tighter">
+                                Retro<span className="text-blue-retro">Rewind</span>
+                            </h1>
+                            <nav className="flex gap-6 font-bold text-sm">
+                                <button onClick={() => setCurrentView('home')} className={currentView === 'home' ? 'text-black' : 'text-gray-500'}>Home</button>
+                                <button onClick={() => setCurrentView('catalog')} className={currentView === 'catalog' ? 'text-black' : 'text-gray-500'}>Catalog</button>
+                            </nav>
+                        </div>
+                        <div className="flex items-center gap-6">
+                            <div className="relative">
+                                <img src="/assets/search.png" alt="Search" className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 opacity-50" />
+                                <input 
+                                    type="text" 
+                                    placeholder="Search" 
+                                    value={searchQuery}
+                                    onChange={handleSearchChange}
+                                    className="pl-9 pr-4 py-1.5 bg-gray-200 text-sm font-semibold rounded outline-none w-64 font-inter"
+                                />
+                            </div>
+                            <button onClick={() => setCurrentView('checkout')} className="relative">
+                                <img src="/assets/cart.png" alt="Cart" className="w-8 h-8" />
+                                {totalItems > 0 && (
+                                    <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center font-inter">
+                                        {totalItems}
+                                    </span>
+                                )}
+                            </button>
+                        </div>
+                    </header>
+                    <main className="flex-grow p-8">
+                        {currentView === 'home' && <HomeView />}
+                        {currentView === 'catalog' && (
+                            <CatalogView 
+                                searchQuery={searchQuery} 
+                                filters={filters} 
+                                setFilters={setFilters} 
+                                cart={cart}
+                                addToCart={addToCart}
+                                removeFromCart={removeFromCart}
+                            />
+                        )}
+                        {currentView === 'checkout' && (
+                            <CheckoutView 
+                                cart={cart} 
+                                subtotal={subtotal} 
+                                total={total} 
+                                setView={setCurrentView}
+                            />
+                        )}
+                        {currentView === 'payment' && (
+                            <PaymentView 
+                                subtotal={subtotal} 
+                                total={total} 
+                                setView={setCurrentView}
+                                clearCart={clearCart}
+                            />
+                        )}
+                        {currentView === 'complete' && <CompleteView setView={setCurrentView} />}
+                        {currentView === 'survey' && <SurveyView setView={setCurrentView} />}
+                    </main>
+                    <footer className="bg-blue-retro py-4 px-8 flex justify-between items-center text-white mt-auto font-orbitron">
+                        <h2 className="font-black text-xl tracking-tighter">RetroRewind</h2>
+                        <img src="/assets/retroTv.png" alt="TV Icon" className="w-10 h-10" />
+                    </footer>
+                </div>
+            );
+        }
+        function HomeView() {
+            return (
+                <div className="flex flex-col items-center justify-center h-[60vh] text-center font-orbitron">
+                    <h1 className="text-6xl font-black mb-2 tracking-tighter">
+                        Retro<span className="text-blue-retro">Rewind</span>
+                    </h1>
+                    <p className="text-xl font-medium text-gray-600 tracking-wide">
+                        A shop for all of your retro classics
+                    </p>
+                </div>
+            );
+        }
+        function CatalogView({ searchQuery, filters, setFilters, cart, addToCart, removeFromCart }) {
+            const toggleFilter = (consoleName) => {
+                if (filters.includes(consoleName)) {
+                    setFilters(filters.filter(c => c !== consoleName));
+                } else {
+                    setFilters([...filters, consoleName]);
+                }
+            };
+            const displayedGames = GAMES.filter(game => {
+                if (filters.length > 0 && !filters.includes(game.console)) return false;
+                if (searchQuery) {
+                    return game.title.toLowerCase().startsWith(searchQuery.toLowerCase());
+                }
+                return true;
+            });
+            return (
+                <div className="flex gap-8">
+                    <aside className="w-48 flex-shrink-0">
+                        <h3 className="font-bold text-sm mb-4">Console:</h3>
+                        <div className="space-y-3">
+                            {CONSOLES.map(c => (
+                                <label key={c} className="flex items-center gap-3 cursor-pointer">
+                                    <input 
+                                        type="checkbox" 
+                                        className="w-4 h-4 accent-blue-600"
+                                        checked={filters.includes(c)}
+                                        onChange={() => toggleFilter(c)}
+                                    />
+                                    <span className="text-sm font-bold text-gray-800">{c}</span>
+                                </label>
+                            ))}
+                        </div>
+                    </aside>
+                    <div className="flex-grow">
+                        {displayedGames.length === 0 ? (
+                            <div className="text-center text-gray-500 text-xl font-bold mt-20">
+                                No Result
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                                {displayedGames.map(game => {
+                                    const qty = cart[game.id] || 0;
+                                    return (
+                                        <div key={game.id} className="flex flex-col items-center text-center">
+                                            <img src={`/assets/gameCovers/${game.cover}`} alt={game.title} className="mb-2 shadow-md w-50 h-56 object-cover" />
+                                            <h4 className="text-xs font-bold leading-tight min-h-[32px] px-2">{game.title} <br/>({game.console})</h4>
+                                            <p className="font-bold text-sm my-1">${game.price.toFixed(2)}</p>
+                                            
+                                            {qty === 0 ? (
+                                                <button onClick={() => addToCart(game.id)} className="w-full bg-blue-retro text-white text-xs font-bold py-1.5 rounded mt-auto hover:bg-blue-700">
+                                                    + Add to cart
+                                                </button>
+                                            ) : (
+                                                <div className="flex items-center w-full bg-blue-retro text-white text-xs font-bold py-1 rounded mt-auto">
+                                                    <button onClick={() => removeFromCart(game.id)} className="flex-1 hover:bg-blue-700 py-0.5">-</button>
+                                                    <span className="w-8 text-center">{qty}</span>
+                                                    <button onClick={() => addToCart(game.id)} className="flex-1 hover:bg-blue-700 py-0.5">+</button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+        function Stepper({ step }) {
+            return (
+                <div className="flex justify-center items-center gap-2 mb-12 font-bold text-xs">
+                    <div className="flex items-center gap-2">
+                        <span className={`w-5 h-5 flex items-center justify-center text-white ${step >= 1 ? 'bg-black' : 'bg-gray-400'}`}>1</span>
+                        <span>Checkout</span>
+                    </div>
+                    <div className="w-10 h-px bg-black"></div>
+                    <div className="flex items-center gap-2">
+                        <span className={`w-5 h-5 flex items-center justify-center text-white ${step >= 2 ? 'bg-black' : 'bg-gray-400'}`}>2</span>
+                        <span>Delivery & Payment</span>
+                    </div>
+                    <div className="w-10 h-px bg-black"></div>
+                    <div className="flex items-center gap-2">
+                        <span className={`w-5 h-5 flex items-center justify-center text-white ${step >= 3 ? 'bg-black' : 'bg-gray-400'}`}>3</span>
+                        <span>Complete Order</span>
+                    </div>
+                </div>
+            );
+        }
+        function CheckoutView({ cart, subtotal, total, setView }) {
+            const cartItems = Object.entries(cart).map(([id, qty]) => {
+                const game = GAMES.find(g => g.id === parseInt(id));
+                return { ...game, qty };
+            });
+            return (
+                <div className="max-w-5xl mx-auto">
+                    <Stepper step={1} />
+                    <div className="flex gap-16">
+                        <div className="flex-grow space-y-8">
+                            {cartItems.length === 0 ? <p className="text-gray-500 font-bold text-lg">Your cart is empty.</p> : null}
+                            {cartItems.map(item => (
+                                <div key={item.id} className="flex gap-6 items-start">
+                                   <img src={`/assets/gameCovers/${item.cover}`} alt={item.title} className="w-24 shadow-md" />
+                                    <div>
+                                        <h4 className="font-bold text-sm">{item.title} ({item.console})</h4>
+                                        <div className="mt-2 border border-black w-8 h-8 flex items-center justify-center font-bold text-sm">
+                                            {item.qty}
+                                        </div>
+                                    </div>
+                                    <div className="ml-auto font-bold text-sm">
+                                        ${item.price.toFixed(2)}/Each
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        {cartItems.length > 0 && (
+                            <div className="w-80 flex-shrink-0">
+                                <div className="bg-gray-200 p-6 font-bold text-sm space-y-2 mb-4">
+                                    <p>Subtotal: ${subtotal.toFixed(2)}</p>
+                                    <p>Total: ${total.toFixed(2)}</p>
+                                </div>
+                                <button onClick={() => setView('payment')} className="w-full bg-blue-retro text-white font-bold py-3 text-sm hover:bg-blue-800">
+                                    Proceed to Payment & Delivery
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+        function PaymentView({ subtotal, total, setView, clearCart }) {
+            const handleComplete = (e) => {
+                e.preventDefault();
+                clearCart();
+                setView('complete');
+            };
+            return (
+                <div className="max-w-5xl mx-auto">
+                    <Stepper step={2} />
+                    <div className="flex gap-16">
+                        <div className="flex-grow space-y-8">
+                            <form id="checkout-form" onSubmit={handleComplete} className="space-y-6">
+                                <div className="bg-gray-200 p-6">
+                                    <h3 className="font-bold text-sm mb-4">Shipping Address</h3>
+                                    <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-xs font-semibold">
+                                        <div><label className="block mb-1">First Name</label><input required type="text" className="w-full border border-gray-400 px-2 py-1 bg-transparent" /></div>
+                                        <div><label className="block mb-1">Last Name</label><input required type="text" className="w-full border border-gray-400 px-2 py-1 bg-transparent" /></div>
+                                        <div><label className="block mb-1">Phone Number</label><input required type="text" className="w-full border border-gray-400 px-2 py-1 bg-transparent" /></div>
+                                        <div><label className="block mb-1">Address</label><input required type="text" className="w-full border border-gray-400 px-2 py-1 bg-transparent" /></div>
+                                        <div><label className="block mb-1">City</label><input required type="text" className="w-full border border-gray-400 px-2 py-1 bg-transparent" /></div>
+                                        <div><label className="block mb-1">Postal Code</label><input required type="text" className="w-full border border-gray-400 px-2 py-1 bg-transparent" /></div>
+                                    </div>
+                                    <p className="text-[10px] mt-4 font-bold text-center">*We Only Ship Within Canada</p>
+                                </div>
+
+                                <div className="bg-gray-200 p-6">
+                                    <h3 className="font-bold text-sm mb-4">Payment Details</h3>
+                                    <div className="grid grid-cols-4 gap-x-4 gap-y-4 text-xs font-semibold">
+                                        <div className="col-span-2"><label className="block mb-1">Card Number</label><input required type="text" className="w-full border border-gray-400 px-2 py-1 bg-transparent" /></div>
+                                        <div><label className="block mb-1">Expiry Month</label><input required type="text" placeholder="MM" className="w-full border border-gray-400 px-2 py-1 bg-transparent" /></div>
+                                        <div><label className="block mb-1">Expiry Year</label><input required type="text" placeholder="YY" className="w-full border border-gray-400 px-2 py-1 bg-transparent" /></div>
+                                        <div><label className="block mb-1">CVV</label><input required type="text" className="w-full border border-gray-400 px-2 py-1 bg-transparent" /></div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div className="w-80 flex-shrink-0">
+                            <div className="bg-gray-200 p-6 font-bold text-sm space-y-2 mb-4">
+                                <p>Subtotal: ${subtotal.toFixed(2)}</p>
+                                <p>Total: ${total.toFixed(2)}</p>
+                            </div>
+                            <button form="checkout-form" type="submit" className="w-full bg-blue-retro text-white font-bold py-3 text-sm hover:bg-blue-800">
+                                Complete Order
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+        function CompleteView({ setView }) {
+            return (
+                <div className="flex flex-col items-center justify-center py-12">
+                    <Stepper step={3} />
+                    <img src="/assets/checkMark.png" alt="Success Checkmark" className="w-48 h-48 mb-6" />
+                    <h2 className="text-3xl font-black mb-8">Order Complete!</h2>
+                    
+                    <button onClick={() => setView('home')} className="w-64 bg-blue-retro text-white font-bold py-2 text-sm mb-4 hover:bg-blue-800">
+                        Return to Home page
+                    </button>
+                    <div className="font-black text-xl mb-4">OR</div>
+                    <button onClick={() => setView('survey')} className="w-64 bg-blue-retro text-white font-bold py-2 text-sm hover:bg-blue-800">
+                        Fill out our Survey
+                    </button>
+                </div>
+            );
+        }
+        function SurveyView({ setView }) {
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                setView('home');
+            };
+            const RatingRow = ({ title }) => (
+                <div className="mb-6">
+                    <p className="font-bold text-sm mb-2">{title}</p>
+                    <div className="flex gap-4">
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(num => (
+                            <label key={num} className="flex flex-col items-center cursor-pointer">
+                                <input type="radio" name={title} value={num} className="w-5 h-5 mb-1 accent-green-500" required />
+                                <span className="font-bold text-xs">{num}</span>
+                            </label>
+                        ))}
+                    </div>
+                </div>
+            );
+            return (
+                <div className="max-w-3xl mx-auto">
+                    <h2 className="font-bold text-sm mb-2">Survey:</h2>
+                    <p className="font-bold text-xs mb-8">1- Not Satisfied &nbsp;&nbsp; 10- Very Satisfied</p>  
+                    <form onSubmit={handleSubmit}>
+                        <RatingRow title="How satisfied are you with the website?" />
+                        <RatingRow title="How satisfied are you with the selection of items?" />   
+                        <p className="font-bold text-xs mb-4 mt-8">1- Definitely Not &nbsp;&nbsp; 10- Absolutely</p>
+                        <RatingRow title="Would you recommend this site to a friend?" />
+                        <div className="mt-8 mb-8">
+                            <label className="block font-bold text-sm mb-2">Additional Comments?</label>
+                            <textarea className="w-full bg-gray-200 border-none outline-none p-2 h-32 text-sm" placeholder="-Insert Text-"></textarea>
+                        </div>
+                        <div className="flex justify-center">
+                            <button type="submit" className="bg-blue-retro text-white font-bold py-2 px-8 text-sm hover:bg-blue-800">
+                                Submit & return to home page
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            );
+        }
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
